@@ -1,0 +1,838 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Main site background retained always except during cutscenes */
+.site-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("assets/background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #b71c1c;
+  transition: background-image 0.4s ease;
+  z-index: 1;
+}
+
+.site-bg.work-mode {
+  background-image: url("assets/workbg.png");
+}
+
+/* Phase 3: Snow Shoveling Mini-Game */
+.snow-section {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.snow-section.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.snow-hint {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1f2937;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  padding: 10px 22px;
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  z-index: 20;
+  pointer-events: none;
+  text-align: center;
+  max-width: 92vw;
+}
+
+.snow-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.snow-canvas:active {
+  cursor: grabbing;
+}
+
+.snowman-sprite {
+  position: fixed;
+  bottom: 34px;
+  left: 50%;
+  width: 210px;
+  transform: translateX(-50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.snowman-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.22));
+}
+
+.snowman-sprite.active {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  animation: snowmanJumpTwice 1.1s ease-in-out forwards;
+}
+
+@keyframes snowmanJumpTwice {
+  0% { transform: translateX(-50%) translateY(0) scale(1); }
+  18% { transform: translateX(-50%) translateY(-68px) scale(1.04, 0.96); }
+  36% { transform: translateX(-50%) translateY(0) scale(0.97, 1.04); }
+  52% { transform: translateX(-50%) translateY(0) scale(1); }
+  70% { transform: translateX(-50%) translateY(-76px) scale(1.05, 0.95); }
+  88% { transform: translateX(-50%) translateY(0) scale(0.96, 1.04); }
+  100% { transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* Phase 3: Cannon Cutscene (Crack or Confetti) */
+.cannon-prop {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 195px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  z-index: 6;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+}
+
+.cannon-overlay.aim .cannon-prop,
+.cannon-overlay.shoot .cannon-prop,
+.cannon-overlay.crack .cannon-prop,
+.cannon-overlay.confetti .cannon-prop {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.cannon-overlay.shoot .cannon-prop {
+  animation: cannonRecoil 0.28s ease-out;
+}
+
+@keyframes cannonRecoil {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  35% { transform: translate(-50%, -50%) scale(1.22); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.cannon-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3));
+}
+
+.cannon-flash {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7ed 0%, #facc15 40%, #f97316 68%, transparent 100%);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.cannon-overlay.shoot .cannon-flash {
+  animation: flashPop 0.3s ease-out forwards;
+}
+
+@keyframes flashPop {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+
+.crack-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 120;
+  transition: opacity 0.08s ease;
+}
+
+.cannon-overlay.crack .crack-overlay {
+  opacity: 1;
+}
+
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 125;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 12px;
+  height: 20px;
+  border-radius: 2px;
+  opacity: 1;
+  animation: confettiBlast 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes confettiBlast {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* Phase 3: Gift Accept teleport */
+.gift-section .order-btn-accept.teleport {
+  position: fixed;
+  z-index: 25;
+  opacity: 1;
+  animation: none !important;
+  transform: none;
+  transition: none;
+}
+
+/* Phase 3: Merry Christmas! Finale */
+.merry-section {
+  z-index: 30;
+}
+
+.merry-title {
+  opacity: 1 !important;
+  transform: none !important;
+  font-size: clamp(3rem, 8vw, 6.2rem);
+  animation: merryGlow 2s ease-in-out infinite alternate !important;
+}
+
+@keyframes merryGlow {
+  0% {
+    transform: scale(1);
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 255, 255, 0.45);
+  }
+  100% {
+    transform: scale(1.04);
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.4), 0 0 36px rgba(255, 215, 0, 0.85);
+  }
+}
+
+/* Phase 2: Santa's Order Section */
+.order-section {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  padding: 24px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.order-section.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.order-title {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: clamp(2.4rem, 6.2vw, 4.8rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.38),
+    0 2px 6px rgba(120, 0, 0, 0.45);
+  transform: translateY(18px);
+  opacity: 0;
+}
+
+.order-section.visible .order-title {
+  animation: orderTitleIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.order-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+  min-height: 64px;
+}
+
+.order-btn {
+  appearance: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 14px 40px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(42px);
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.order-section.visible .order-btn {
+  animation: orderBtnFloatIn 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+}
+
+.order-btn-accept {
+  background-color: #d92121;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+.order-btn-accept:hover {
+  background-color: #b91c1c;
+  box-shadow: 0 16px 34px rgba(185, 28, 28, 0.45);
+}
+
+.order-btn-accept.runaway {
+  position: fixed;
+  z-index: 25;
+  margin: 0;
+  opacity: 1;
+  animation: none !important;
+  transform: none;
+  transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.order-btn-reject {
+  background-color: #ffffff;
+  color: #d92121;
+  border: 2px solid #d92121;
+}
+
+.order-btn-reject:hover {
+  background-color: #fef2f2;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+}
+
+.order-btn:active {
+  transform: scale(0.95);
+}
+
+@keyframes orderTitleIn {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orderBtnFloatIn {
+  0% {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Cutscene 2: Reject Taunt (turn around + shake hips) */
+.taunt-actor {
+  perspective: 1200px;
+}
+
+.taunt-flip {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.34, 1.25, 0.64, 1);
+}
+
+.taunt-flip .santa-back {
+  display: none;
+}
+
+.taunt-overlay.turn .taunt-flip,
+.taunt-overlay.shake .taunt-flip,
+.taunt-overlay.exit .taunt-flip {
+  transform: none;
+}
+
+.taunt-overlay.shake .taunt-actor {
+  transform: translateY(2%);
+  animation: santaHipShake 0.42s ease-in-out infinite;
+}
+
+@keyframes santaHipShake {
+  0%,
+  100% {
+    transform: translateY(2%) translateX(0) rotate(0deg) skewX(0deg);
+  }
+  25% {
+    transform: translateY(1%) translateX(-18px) rotate(-5deg) skewX(-6deg);
+  }
+  50% {
+    transform: translateY(3%) translateX(0) rotate(0deg) skewX(0deg);
+  }
+  75% {
+    transform: translateY(1%) translateX(18px) rotate(5deg) skewX(6deg);
+  }
+}
+
+/* Cookie Consent Banner */
+.cookie-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(92vw, 720px);
+  background: #ffffff;
+  color: #1f2937;
+  border-radius: 16px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+  padding: 20px 24px;
+  z-index: 10;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.cookie-banner.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(30px);
+  pointer-events: none;
+}
+
+.cookie-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cookie-text {
+  flex: 1 1 320px;
+}
+
+.cookie-text h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 4px;
+}
+
+.cookie-text p {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #4b5563;
+}
+
+.cookie-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.btn {
+  appearance: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 10px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn-accept {
+  background-color: #d92121;
+  color: #ffffff;
+  border: 2px solid #d92121;
+}
+
+.btn-accept:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  box-shadow: 0 6px 16px rgba(217, 33, 33, 0.35);
+}
+
+.btn-reject {
+  background-color: #ffffff;
+  color: #d92121;
+  border: 2px solid #d92121;
+}
+
+.btn-reject:hover {
+  background-color: #fef2f2;
+  box-shadow: 0 6px 16px rgba(217, 33, 33, 0.15);
+}
+
+/* Cutscene Overlay - Pure White Background */
+.cutscene-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.cutscene-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cutscene-stage {
+  position: relative;
+  width: min(96vw, 820px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Speech bubble above Santa's head */
+.cookie-popup {
+  position: fixed;
+  top: clamp(20px, 6vh, 56px);
+  left: 50%;
+  padding: 16px 32px;
+  background: #d92121;
+  color: #ffffff;
+  font-size: clamp(1.3rem, 3.4vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(217, 33, 33, 0.32);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%) translateY(20px) scale(0.5);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.cookie-popup::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 12px solid #d92121;
+}
+
+.cutscene-overlay.show-message .cookie-popup {
+  animation: popupBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.cutscene-overlay.hide-message .cookie-popup {
+  animation: popupFade 0.35s ease forwards;
+}
+
+/* Santa Actor */
+.santa-actor {
+  position: relative;
+  width: min(95vw, 680px);
+  transform: translateY(110%);
+  transform-origin: center bottom;
+}
+
+.santa-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Phase 1: Climb up from bottom */
+.cutscene-overlay.climb .santa-actor {
+  animation: santaClimb 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Phase 2: Pull cookie & show it */
+.cutscene-overlay.show-cookie .santa-actor {
+  transform: translateY(2%);
+  animation: santaProud 0.5s ease-in-out forwards;
+}
+
+/* Phase 3: Munching animation */
+.cutscene-overlay.munch .santa-actor {
+  transform: translateY(2%);
+  animation: santaMunch 0.24s ease-in-out infinite;
+}
+
+/* Phase 4: Climb/drop back down slightly as scene finishes */
+.cutscene-overlay.exit .santa-actor {
+  animation: santaExit 0.8s cubic-bezier(0.55, 0, 0.78, 0.14) forwards;
+}
+
+/* Cookie prop positioned right at Santa's mouth/mustache */
+.cookie-prop {
+  position: absolute;
+  left: 50%;
+  top: 59%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cookie-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.22));
+}
+
+.cutscene-overlay.pull-cookie .cookie-prop {
+  animation: cookiePullOut 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cutscene-overlay.show-cookie .cookie-prop {
+  opacity: 1;
+  transform: translate(-50%, -135%) scale(1.25) rotate(-10deg);
+  animation: cookieWiggle 0.9s ease-in-out infinite alternate;
+}
+
+.cutscene-overlay.put-back .cookie-prop {
+  animation: cookiePutBack 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.cutscene-overlay.munch .cookie-prop {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(0.9);
+  animation: cookieMunch 0.24s ease-in-out infinite;
+}
+
+.cutscene-overlay.cookie-gone .cookie-prop {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Crumbs */
+.crumbs {
+  position: absolute;
+  left: 50%;
+  top: 59%;
+  width: 0;
+  height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.crumb {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c67c32;
+  animation: crumbFly 0.65s ease-out forwards;
+}
+
+.crumb.dark {
+  width: 6px;
+  height: 6px;
+  background: #4a2511;
+}
+
+/* Keyframes */
+@keyframes santaClimb {
+  0% {
+    transform: translateY(105%) rotate(-3deg);
+  }
+  25% {
+    transform: translateY(72%) rotate(3deg);
+  }
+  50% {
+    transform: translateY(42%) rotate(-2.5deg);
+  }
+  75% {
+    transform: translateY(16%) rotate(2deg);
+  }
+  100% {
+    transform: translateY(2%) rotate(0deg);
+  }
+}
+
+@keyframes santaProud {
+  0% {
+    transform: translateY(2%) scale(1);
+  }
+  50% {
+    transform: translateY(-1%) scale(1.02);
+  }
+  100% {
+    transform: translateY(2%) scale(1);
+  }
+}
+
+@keyframes santaMunch {
+  0%,
+  100% {
+    transform: translateY(2%) scale(1, 1);
+  }
+  50% {
+    transform: translateY(3%) scale(1.03, 0.96);
+  }
+}
+
+@keyframes santaExit {
+  0% {
+    transform: translateY(2%);
+  }
+  100% {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes cookiePullOut {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -135%) scale(1.25) rotate(-10deg);
+  }
+}
+
+@keyframes cookieWiggle {
+  0% {
+    transform: translate(-50%, -135%) scale(1.25) rotate(-10deg);
+  }
+  100% {
+    transform: translate(-50%, -142%) scale(1.3) rotate(10deg);
+  }
+}
+
+@keyframes cookiePutBack {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -135%) scale(1.25) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.9) rotate(8deg);
+  }
+}
+
+@keyframes cookieMunch {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.9) rotate(0deg);
+  }
+  50% {
+    transform: translate(-50%, -44%) scale(0.76) rotate(-12deg);
+  }
+}
+
+@keyframes popupBounce {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(24px) scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes popupFade {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px) scale(0.85);
+  }
+}
+
+@keyframes crumbFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+  }
+}
+
+/* Mobile responsiveness */
+@media (max-width: 520px) {
+  .cookie-banner {
+    bottom: 14px;
+    padding: 16px 18px;
+  }
+
+  .cookie-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .cookie-prop {
+    width: 72px;
+    height: 72px;
+  }
+}
